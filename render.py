@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Render the Cutest Cat Photo Contest entry: 'Milo in the Sunbeam'.
+"""Render the Cutest Cat Photo Contest entry v2: 'Pip in the Box'.
 
-An original storybook illustration drawn from code with Pillow: a ginger
-kitten sitting upright in a warm sunbeam, head tilted, big amber eyes on
-the viewer, one paw resting on a red yarn ball. Deterministic: same
-bytes on every run. Output: entry.png, 1024x1024, PNG, under 1 MiB.
+An original storybook illustration drawn from code with Pillow: a tiny
+grey-blue kitten with one blue eye and one green eye peeks out of a
+cardboard box, two paws draped over the front edge, a paper butterfly
+perched on the corner. Deterministic: same bytes on every run.
+Output: entry.png, 1024x1024, PNG, under 1 MiB.
 
 Run: python3 render.py  (writes entry.png next to this file)
 """
@@ -17,30 +18,35 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 W, H = 1024, 1024
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "entry.png")
 
-# --- palette: warm storybook ---------------------------------------------
-BG_TOP = (255, 247, 234)
-BG_BOT = (246, 224, 184)
-FLOOR_TOP = (239, 215, 164)
-FLOOR_BOT = (227, 190, 130)
-BEAM = (255, 253, 242, 64)
-GINGER = (232, 146, 59)
-GINGER_DARK = (206, 114, 32)
-GINGER_LIGHT = (242, 169, 92)
-CREAM = (251, 231, 192)
-BELLY = (253, 240, 211)
-PINK_EAR = (242, 160, 160)
-NOSE = (232, 123, 123)
-TONGUE = (240, 138, 138)
-IRIS = (217, 138, 38)
-IRIS_RIM = (138, 90, 26)
-PUPIL = (31, 19, 10)
-OUTLINE = (122, 74, 30)
-WHISKER = (107, 68, 35)
-YARN = (217, 79, 61)
-YARN_DARK = (178, 58, 44)
-YARN_LIGHT = (232, 112, 92)
-CAPTION = (122, 74, 34)
-SHADOW = (120, 80, 40, 90)
+# --- palette: warm storybook, cool-grey kitten ---------------------------
+BG_TOP = (255, 248, 236)
+BG_BOT = (248, 228, 196)
+FLOOR_TOP = (240, 214, 168)
+FLOOR_BOT = (226, 188, 128)
+GLOW = (255, 246, 214, 80)
+BOX = (206, 164, 110)
+BOX_DARK = (178, 134, 82)
+BOX_LIGHT = (224, 186, 134)
+BOX_INSIDE = (112, 80, 50)
+TAPE = (232, 200, 150)
+FUR = (151, 167, 187)
+FUR_DARK = (118, 134, 156)
+FUR_LIGHT = (186, 198, 214)
+MUZZLE = (228, 234, 240)
+PAW = (168, 182, 200)
+PINK_EAR = (240, 164, 168)
+NOSE = (228, 122, 128)
+TONGUE = (238, 140, 140)
+IRIS_BLUE = (96, 152, 205)
+IRIS_GREEN = (104, 178, 124)
+IRIS_RIM = (70, 80, 95)
+PUPIL = (28, 24, 26)
+OUTLINE = (88, 100, 118)
+WHISKER = (96, 104, 118)
+BUTTERFLY = (240, 140, 60)
+BUTTERFLY_DARK = (200, 100, 40)
+CAPTION = (110, 76, 44)
+SHADOW = (110, 70, 30, 100)
 
 
 def lerp(a, b, t):
@@ -73,164 +79,222 @@ def draw_background():
     floor = Image.new("RGBA", (W, 260), (0, 0, 0, 0))
     fd = ImageDraw.Draw(floor)
     for y in range(260):
-        a = min(255, int(255 * y / 70))  # fade in over the top 70 px
+        a = min(255, int(255 * y / 70))
         fd.line([(0, y), (W, y)], fill=lerp(FLOOR_TOP, FLOOR_BOT,
                                             y / 259) + (a,))
     img.alpha_composite(floor, (0, H - 260))
-    # soft radial glow behind the cat
+    # soft radial glow behind the box, top-left window light
     glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
-    gd.ellipse([212, 80, 812, 680], fill=(255, 244, 200, 90))
+    gd.ellipse([120, 40, 760, 640], fill=(255, 246, 214, 90))
     glow = glow.filter(ImageFilter.GaussianBlur(90))
     img.alpha_composite(glow)
-    # diagonal sunbeam, top-left to bottom-right
+    # diagonal window light, top-left to bottom-right
     beam = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     bd = ImageDraw.Draw(beam)
-    bd.polygon([(180, -40), (430, -40), (1024, 700), (1024, 1024),
-                (760, 1024), (60, 300)], fill=(255, 253, 242, 95))
+    bd.polygon([(120, -40), (380, -40), (1024, 640), (1024, 1024),
+                (780, 1024), (40, 280)], fill=(255, 253, 242, 80))
     beam = beam.filter(ImageFilter.GaussianBlur(28))
     img.alpha_composite(beam)
-    # dust motes / bokeh in the beam
+    # dust motes / bokeh
     motes = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     md = ImageDraw.Draw(motes)
-    for (x, y, r, a) in [(300, 250, 16, 70), (380, 420, 10, 55),
-                         (250, 560, 12, 60), (700, 300, 9, 50),
-                         (760, 520, 14, 65), (180, 720, 8, 45)]:
+    for (x, y, r, a) in [(280, 220, 15, 65), (360, 400, 10, 50),
+                         (220, 520, 12, 55), (760, 260, 9, 45),
+                         (820, 480, 13, 60), (160, 700, 8, 40)]:
         md.ellipse([x - r, y - r, x + r, y + r], fill=(255, 250, 220, a))
     motes = motes.filter(ImageFilter.GaussianBlur(6))
     img.alpha_composite(motes)
     return img
 
 
-def draw_tail(d):
-    # tail sweeps out from behind the body, along the floor, and curls
-    # up beside the yarn ball; the cream tip sits ON the tail's end.
-    pts = bezier((648, 780), (800, 800), (836, 884))
-    d.line(pts, fill=GINGER_DARK, width=56, joint="curve")
-    pts2 = bezier((650, 772), (794, 792), (826, 876))
-    d.line(pts2, fill=GINGER, width=42, joint="curve")
-    # tip: cream cap centred on the curve's end, overlapping the line
-    d.ellipse([796, 856, 852, 912], fill=CREAM)
-    d.ellipse([806, 866, 842, 902], fill=GINGER_LIGHT)
-
-
-def draw_body(d):
-    # soft ground shadow is drawn on the bg layer; body here.
-    # No side shading: flat warm ginger reads cleaner in storybook style;
-    # depth comes from the cream belly and the ground shadow.
-    d.ellipse([302, 410, 722, 872], fill=GINGER)
-    # cream belly
-    d.ellipse([392, 560, 632, 856], fill=BELLY)
-    # tabby stripes on the body sides
-    for (x0, y0, x1, y1, s, e) in [
-            (330, 520, 400, 580, 200, 290), (330, 620, 400, 680, 200, 290),
-            (624, 520, 694, 580, 250, 340), (624, 620, 694, 680, 250, 340)]:
-        d.arc([x0, y0, x1, y1], s, e, fill=GINGER_DARK, width=10)
-
-
 def draw_head():
-    """Head on its own layer so it can be tilted a few degrees."""
+    """Kitten head on its own layer so it can be tilted a few degrees."""
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
-    cx, cy, r = 512, 380, 185
+    cx, cy, r = 512, 430, 195
     # ears
-    d.polygon([(382, 262), (398, 92), (500, 232)], fill=GINGER)
-    d.polygon([(642, 262), (626, 92), (524, 232)], fill=GINGER)
-    d.polygon([(404, 240), (412, 132), (478, 216)], fill=PINK_EAR)
-    d.polygon([(620, 240), (612, 132), (546, 216)], fill=PINK_EAR)
+    d.polygon([(386, 288), (398, 108), (502, 250)], fill=FUR)
+    d.polygon([(638, 288), (626, 108), (522, 250)], fill=FUR)
+    d.polygon([(408, 264), (414, 150), (480, 232)], fill=PINK_EAR)
+    d.polygon([(616, 264), (610, 150), (544, 232)], fill=PINK_EAR)
     # head
-    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=GINGER)
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=FUR)
     # forehead tabby stripes
     for (x0, y0, x1, y1, s, e) in [
-            (452, 196, 572, 300, 250, 290),
-            (420, 220, 500, 320, 230, 290),
-            (524, 220, 604, 320, 250, 310)]:
-        d.arc([x0, y0, x1, y1], s, e, fill=GINGER_DARK, width=12)
+            (452, 226, 572, 330, 250, 290),
+            (420, 250, 500, 350, 230, 290),
+            (524, 250, 604, 350, 250, 310)]:
+        d.arc([x0, y0, x1, y1], s, e, fill=FUR_DARK, width=12)
     # cheek stripes
     for (x0, y0, x1, y1, s, e) in [
-            (330, 400, 400, 470, 300, 20), (624, 400, 694, 470, 160, 240)]:
-        d.arc([x0, y0, x1, y1], s, e, fill=GINGER_DARK, width=9)
+            (330, 420, 400, 490, 300, 20), (624, 420, 694, 490, 160, 240)]:
+        d.arc([x0, y0, x1, y1], s, e, fill=FUR_DARK, width=9)
     # muzzle
-    d.ellipse([418, 428, 606, 540], fill=CREAM)
-    # eyes: big amber, looking at the viewer
-    for ex in (430, 594):
-        d.ellipse([ex - 44, 336, ex + 44, 424], fill=(255, 255, 255))
-        d.ellipse([ex - 40, 340, ex + 40, 420], fill=IRIS)
-        d.ellipse([ex - 40, 340, ex + 40, 420], outline=IRIS_RIM, width=4)
-        d.ellipse([ex - 13, 348, ex + 13, 412], fill=PUPIL)
-        d.ellipse([ex - 22, 348, ex - 2, 368], fill=(255, 255, 255))
-        d.ellipse([ex + 12, 392, ex + 22, 402], fill=(255, 255, 255))
+    d.ellipse([418, 448, 606, 560], fill=MUZZLE)
+    # eyes: big and round, left blue, right green (heterochromia)
+    for ex, iris in ((432, IRIS_BLUE), (592, IRIS_GREEN)):
+        d.ellipse([ex - 50, 366, ex + 50, 466], fill=(255, 255, 255))
+        d.ellipse([ex - 44, 372, ex + 44, 460], fill=iris)
+        d.ellipse([ex - 44, 372, ex + 44, 460], outline=IRIS_RIM, width=4)
+        d.ellipse([ex - 14, 378, ex + 14, 454], fill=PUPIL)
+        d.ellipse([ex - 24, 378, ex - 4, 398], fill=(255, 255, 255))
+        d.ellipse([ex + 12, 434, ex + 22, 444], fill=(255, 255, 255))
         # upper lid line
-        d.arc([ex - 46, 330, ex + 46, 420], 200, 340, fill=OUTLINE, width=5)
+        d.arc([ex - 52, 360, ex + 52, 452], 200, 340, fill=OUTLINE, width=5)
     # nose
-    d.polygon([(488, 448), (536, 448), (512, 474)], fill=NOSE)
-    d.ellipse([486, 442, 538, 460], fill=NOSE)
+    d.polygon([(488, 478), (536, 478), (512, 504)], fill=NOSE)
+    d.ellipse([486, 472, 538, 490], fill=NOSE)
     # mouth + tiny tongue tip
-    d.arc([478, 470, 512, 500], 20, 160, fill=OUTLINE, width=4)
-    d.arc([512, 470, 546, 500], 20, 160, fill=OUTLINE, width=4)
-    d.rounded_rectangle([500, 496, 524, 514], radius=9, fill=TONGUE)
-    # blush
-    d.ellipse([360, 452, 408, 482], fill=(240, 150, 120, 90))
-    d.ellipse([616, 452, 664, 482], fill=(240, 150, 120, 90))
+    d.arc([478, 500, 512, 530], 20, 160, fill=OUTLINE, width=4)
+    d.arc([512, 500, 546, 530], 20, 160, fill=OUTLINE, width=4)
+    d.rounded_rectangle([500, 526, 524, 544], radius=9, fill=TONGUE)
+    # NOTE: ImageDraw on an RGBA layer REPLACES the alpha instead of
+    # blending, so a translucent blush drawn here would turn brown over
+    # the dark box interior. Blush is applied on its own layer below.
+    return layer.rotate(3, center=(cx, cy), resample=Image.BICUBIC)
+
+
+def draw_blush():
+    """Pale blush on its own layer, composited correctly over the fur."""
+    layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    d.ellipse([366, 486, 402, 508], fill=(250, 170, 160, 70))
+    d.ellipse([622, 486, 658, 508], fill=(250, 170, 160, 70))
+    layer = layer.filter(ImageFilter.GaussianBlur(3))
+    return layer.rotate(3, center=(512, 430), resample=Image.BICUBIC)
     # whiskers
     for side in (-1, 1):
         bx = cx + side * 96
-        for k, (dy, bend) in enumerate([( -6, -26), (8, -6), (22, 16)]):
-            y0 = 470 + dy
+        for k, (dy, bend) in enumerate([(-6, -26), (8, -6), (22, 16)]):
+            y0 = 500 + dy
             pts = bezier((bx, y0), (bx + side * 55, y0 + bend),
                          (bx + side * 108, y0 + bend * 2))
             d.line(pts, fill=WHISKER, width=3, joint="curve")
-    return layer.rotate(-4, center=(cx, cy), resample=Image.BICUBIC)
+    return layer.rotate(3, center=(cx, cy), resample=Image.BICUBIC)
 
 
-def draw_paws_and_yarn(d):
-    # front paws
-    for px in (440, 584):
-        d.ellipse([px - 56, 800, px + 56, 876], fill=CREAM)
-        d.ellipse([px - 56, 800, px + 56, 876], outline=GINGER_DARK, width=3)
-        d.arc([px - 24, 838, px - 2, 872], 90, 270, fill=GINGER_DARK, width=3)
-        d.arc([px + 2, 838, px + 24, 872], 90, 270, fill=GINGER_DARK, width=3)
-    # red yarn ball under the right paw
-    bx, by, br = 706, 868, 52
-    d.ellipse([bx - br, by - br, bx + br, by + br], fill=YARN)
-    for (x0, y0, x1, y1, s, e) in [
-            (bx - br, by - br + 8, bx + br, by + br - 8, 200, 330),
-            (bx - br, by - br + 22, bx + br, by + br - 22, 20, 150),
-            (bx - br + 6, by - br, bx + br - 6, by + br, 300, 60)]:
-        d.arc([x0, y0, x1, y1], s, e, fill=YARN_DARK, width=7)
-    d.ellipse([bx - 26, by - 34, bx + 2, by - 8], fill=YARN_LIGHT)
-    # loose thread curling from the ball
-    pts = bezier((bx - 46, by + 20), (bx - 110, by + 34), (bx - 150, by - 6))
-    d.line(pts, fill=YARN_DARK, width=5, joint="curve")
+def draw_box_front(d):
+    """Cardboard box front face; drawn AFTER the head so the chin and
+    neck hide behind it — the kitten is peeking OUT of the box."""
+    # front face
+    d.rectangle([150, 560, 874, 930], fill=BOX)
+    # right side face for depth
+    d.polygon([(874, 560), (910, 528), (910, 898), (874, 930)],
+              fill=BOX_DARK)
+    # top edge highlight
+    d.rectangle([150, 560, 874, 572], fill=BOX_LIGHT)
+    # tape strip down the middle
+    d.rectangle([498, 560, 526, 930], fill=TAPE)
+    d.line([(498, 560), (498, 930)], fill=BOX_DARK, width=2)
+    d.line([(526, 560), (526, 930)], fill=BOX_DARK, width=2)
+    # kraft texture: faint horizontal strokes (opaque light tan — the
+    # same alpha-replace caveat as the blush applies here)
+    for (x0, y, x1) in [(180, 640, 420), (600, 700, 850), (200, 800, 440),
+                        (580, 840, 830), (220, 880, 400)]:
+        d.line([(x0, y), (x1, y)], fill=(216, 178, 124), width=3)
+    # hand-written label on the front
+    d.rectangle([620, 660, 820, 730], outline=BOX_DARK, width=3)
+    d.line([(640, 686), (800, 686)], fill=BOX_DARK, width=3)
+    d.line([(640, 706), (770, 706)], fill=BOX_DARK, width=3)
+
+
+def draw_flaps(d):
+    # open flaps sticking up/out from the top corners
+    d.polygon([(150, 560), (116, 372), (224, 330), (256, 560)],
+              fill=BOX_LIGHT)
+    d.polygon([(874, 560), (908, 372), (800, 330), (768, 560)],
+              fill=BOX_LIGHT)
+    d.polygon([(150, 560), (116, 372), (224, 330), (256, 560)],
+              outline=BOX_DARK, width=3)
+    d.polygon([(874, 560), (908, 372), (800, 330), (768, 560)],
+              outline=BOX_DARK, width=3)
+
+
+def draw_paws(d):
+    """Two paws draped over the box's front top edge."""
+    for px in (395, 629):
+        d.rounded_rectangle([px - 52, 540, px + 52, 648], radius=48,
+                            fill=PAW)
+        d.rounded_rectangle([px - 52, 540, px + 52, 648], radius=48,
+                            outline=FUR_DARK, width=3)
+        d.arc([px - 26, 606, px - 4, 640], 90, 270, fill=FUR_DARK, width=3)
+        d.arc([px + 4, 606, px + 26, 640], 90, 270, fill=FUR_DARK, width=3)
+        # toe beans hint
+        d.ellipse([px - 30, 560, px - 6, 584], fill=FUR_LIGHT)
+        d.ellipse([px + 6, 560, px + 30, 584], fill=FUR_LIGHT)
+
+
+def draw_butterfly():
+    """Small paper butterfly on the right flap corner, own layer."""
+    layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    cx, cy = 812, 452  # sits fully on the right flap face
+    # upper wings
+    d.ellipse([cx - 66, cy - 44, cx - 6, cy + 6], fill=BUTTERFLY)
+    d.ellipse([cx + 6, cy - 44, cx + 66, cy + 6], fill=BUTTERFLY)
+    # lower wings
+    d.ellipse([cx - 48, cy + 2, cx - 6, cy + 40], fill=BUTTERFLY_DARK)
+    d.ellipse([cx + 6, cy + 2, cx + 48, cy + 40], fill=BUTTERFLY_DARK)
+    # wing dots
+    d.ellipse([cx - 52, cy - 30, cx - 34, cy - 12], fill=(255, 220, 150))
+    d.ellipse([cx + 34, cy - 30, cx + 52, cy - 12], fill=(255, 220, 150))
+    # body + antennae
+    d.rounded_rectangle([cx - 5, cy - 34, cx + 5, cy + 34], radius=5,
+                        fill=(60, 40, 30))
+    d.line([(cx - 2, cy - 32), (cx - 18, cy - 56)], fill=(60, 40, 30),
+           width=3)
+    d.line([(cx + 2, cy - 32), (cx + 18, cy - 56)], fill=(60, 40, 30),
+           width=3)
+    return layer.rotate(-14, center=(cx, cy), resample=Image.BICUBIC)
 
 
 def draw_caption(img):
     d = ImageDraw.Draw(img)
     try:
         font = ImageFont.truetype(
-            "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Italic.ttf", 32)
+            "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Italic.ttf", 30)
     except OSError:
         font = ImageFont.load_default()
-    d.text((512, 966), "Milo, 8 weeks old - guarding his favourite sunbeam.",
+    d.text((512, 972), "Pip claimed the box. The box is hers now.",
            font=font, fill=CAPTION, anchor="mm")
 
 
 def render():
     img = draw_background()
-    # soft shadow under the cat
+    # soft shadow under the box
     shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     sd = ImageDraw.Draw(shadow)
-    sd.ellipse([300, 838, 724, 906], fill=SHADOW)
+    sd.ellipse([140, 896, 924, 962], fill=SHADOW)
     shadow = shadow.filter(ImageFilter.GaussianBlur(18))
     img.alpha_composite(shadow)
 
-    cat = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    cd = ImageDraw.Draw(cat)
-    draw_tail(cd)
-    draw_body(cd)
-    draw_paws_and_yarn(cd)
-    img.alpha_composite(cat)
+    # box interior (dark) behind the kitten
+    box = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    bd = ImageDraw.Draw(box)
+    bd.rectangle([210, 300, 814, 560], fill=BOX_INSIDE)
+    bd.rectangle([210, 300, 814, 314], fill=BOX_DARK)
+    img.alpha_composite(box)
+
+    # kitten head peeking out, then its blush on top
     img.alpha_composite(draw_head())
+    img.alpha_composite(draw_blush())
+
+    # box front face + flaps hide the chin/neck
+    front = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    fd = ImageDraw.Draw(front)
+    draw_box_front(fd)
+    draw_flaps(fd)
+    img.alpha_composite(front)
+
+    # paws draped over the front edge
+    paws = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    pd = ImageDraw.Draw(paws)
+    draw_paws(pd)
+    img.alpha_composite(paws)
+
+    # butterfly on the right flap
+    img.alpha_composite(draw_butterfly())
 
     # gentle vignette to keep the eye on the cat (kept very light)
     vig = Image.new("RGBA", (W, H), (0, 0, 0, 0))
